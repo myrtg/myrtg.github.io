@@ -1,6 +1,5 @@
 // Single source of truth for the site (src/components/Site.tsx) and the
 // printable CV (src/pages/cv.astro). Edit here, then run `pnpm build && pnpm pdf`.
-
 import type { MarkName } from "./marks";
 
 export const profile = {
@@ -42,6 +41,9 @@ export const figures: Figure[] = [
 
 export type Link = { href: string; label: string };
 
+// One picture of a project. The first one is its cover.
+export type Slide = { caption: string; src: string; alt: string };
+
 export type Feature = {
   id: string;
   name: string;
@@ -52,6 +54,7 @@ export type Feature = {
   stack: string[];
   image: string;
   imageAlt: string;
+  slides: Slide[];
   // The first link is the one the preview opens.
   links: Link[];
 };
@@ -74,6 +77,23 @@ export const features: Feature[] = [
     stack: ["React", "TypeScript", "FastAPI", "AWS ECS", "DynamoDB", "Terraform", "Gemini", "Stripe"],
     image: "/work/kalone.webp",
     imageAlt: "The Kalone website, showing two fashion campaign images made with the platform",
+    slides: [
+      {
+        caption: "Site",
+        src: "/work/kalone.webp",
+        alt: "The Kalone website, showing two fashion campaign images made with the platform",
+      },
+      {
+        caption: "Studio",
+        src: "/work/kalone-studio.webp",
+        alt: "The Kalone studio home: a prompt box, three ways to start and four recent projects",
+      },
+      {
+        caption: "Campaign kit",
+        src: "/work/kalone-kit.webp",
+        alt: "A finished campaign kit in Kalone: a seaside scene, a packshot and a back view of the same suit",
+      },
+    ],
     links: [{ href: "https://www.kalone.ai", label: "kalone.ai" }],
   },
   {
@@ -91,6 +111,23 @@ export const features: Feature[] = [
     stack: ["AWS Lambda", "API Gateway", "Terraform", "Python", "React", "Android WebView"],
     image: "/work/vistasy.webp",
     imageAlt: "The VISTASY website, showing a skin scan on a phone and sample readings",
+    slides: [
+      {
+        caption: "Site",
+        src: "/work/vistasy.webp",
+        alt: "The VISTASY website, showing a skin scan on a phone and sample readings",
+      },
+      {
+        caption: "Results",
+        src: "/work/vistasy-results.webp",
+        alt: "VISTASY results on a phone: the scan with marked areas, and the actives the skin needs with their ranges",
+      },
+      {
+        caption: "Product check",
+        src: "/work/vistasy-check.webp",
+        alt: "VISTASY checking a serum against the last scan, ingredient by ingredient",
+      },
+    ],
     links: [{ href: "https://www.vistasy.clinic", label: "vistasy.clinic" }],
   },
   {
@@ -109,6 +146,23 @@ export const features: Feature[] = [
     stack: ["FastAPI", "Next.js", "LangChain", "Pinecone", "Claude", "Gemini", "AWS"],
     image: "/work/sentinaly.webp",
     imageAlt: "The Sentinaly website, a regulatory intelligence platform for life sciences",
+    slides: [
+      {
+        caption: "Sentinaly",
+        src: "/work/sentinaly.webp",
+        alt: "The Sentinaly website, a regulatory intelligence platform for life sciences",
+      },
+      {
+        caption: "Kanology",
+        src: "/work/sentinaly-kanology.webp",
+        alt: "The Kanology website, a legal platform working across jurisdictions",
+      },
+      {
+        caption: "Auditology",
+        src: "/work/sentinaly-auditology.webp",
+        alt: "The Auditology website, a platform for audit and finance teams",
+      },
+    ],
     links: [
       { href: "https://www.sentinaly.com", label: "sentinaly.com" },
       { href: "https://www.kanology.com", label: "kanology.com" },
@@ -131,51 +185,101 @@ export const features: Feature[] = [
     stack: ["Shopify", "React Router", "Prisma", "Docker", "Klaviyo", "PostHog"],
     image: "/work/oseana.webp",
     imageAlt: "The Oseana storefront, showing a sunglasses campaign",
+    slides: [
+      {
+        caption: "Store",
+        src: "/work/oseana.webp",
+        alt: "The Oseana storefront, showing a sunglasses campaign",
+      },
+      {
+        caption: "Catalogue",
+        src: "/work/oseana-shop.webp",
+        alt: "The Oseana catalogue page on Shopify, with hats and their prices in dinars",
+      },
+    ],
     links: [{ href: "https://oseana.tn", label: "oseana.tn" }],
   },
 ];
 
 export type Entry = {
+  id: string;
   name: string;
   kind: string;
   period: string;
   text: string;
   stack: string[];
   link?: Link;
+  slides: Slide[];
 };
 
-// Projects shown as a compact list, without a preview.
+// Smaller projects: a shorter card each, with their own pictures.
 export const moreWork: Entry[] = [
   {
+    id: "wasl",
     name: "Wasl",
     kind: "Document platform for construction projects",
     period: "Aug - Oct 2026",
     text: "Sole engineer on a common data environment for architects and contractors in Morocco and Tunisia: document register with ISO 19650 states, approval circuits, a permission engine where a contractor sees exactly one lot, and 3D building models opened in the browser. Shaped by 17 rounds of feedback from practising architects and covered by 201 unit tests and 60 browser tests.",
     stack: ["Next.js", "PostgreSQL", "Drizzle", "S3", "Three.js", "Playwright"],
     link: { href: "https://www.waslplateforme.com", label: "waslplateforme.com" },
+    slides: [
+      {
+        caption: "Site",
+        src: "/work/wasl.webp",
+        alt: "The Wasl website: every drawing has its revision, every approval its date, beside a line drawing of a building",
+      },
+      {
+        caption: "Approval circuit",
+        src: "/work/wasl-circuit.webp",
+        alt: "Wasl showing a document moving through its approval circuit, reviewer by reviewer",
+      },
+    ],
   },
   {
+    id: "clarto",
     name: "Clarto",
     kind: "Invoice extraction for accounting firms",
     period: "Oct - Nov 2026",
     text: "Reads supplier invoices and receipts in English, French and Arabic, shows each field on the page for review and exports ledger entries. Wrote the larger part of the first milestones in ten days, with a 96-document evaluation set that scored 97.9% on required fields and no wrong auto-approval. All data stays in one EU region.",
     stack: ["Python", "TypeScript", "Azure Document Intelligence", "Azure OpenAI", "Bicep"],
     link: { href: "https://www.clarto.net", label: "clarto.net" },
+    slides: [
+      {
+        caption: "Site",
+        src: "/work/clarto.webp",
+        alt: "The Clarto website, in French, for service companies",
+      },
+    ],
   },
   {
+    id: "bo",
     name: "Bazillion BO",
     kind: "Delivery workspace with an AI software factory",
     period: "Sep - Oct 2026",
     text: "Internal tool for tickets, sprints, documents and meetings. Each ticket is triaged by Claude against its repository, then a spec writer, a builder agent and four reviewers return a pull request for a person to merge.",
     stack: ["Next.js", "Cognito", "DynamoDB", "CloudFormation", "GitHub App", "Claude"],
     link: { href: "https://www.thebazilliongroup.com", label: "thebazilliongroup.com" },
+    slides: [
+      {
+        caption: "Factory",
+        src: "/work/bo-factory.webp",
+        alt: "The factory queue in Bazillion BO: three changes waiting for a person to merge or approve, above the build pipeline",
+      },
+      {
+        caption: "Board",
+        src: "/work/bo-board.webp",
+        alt: "The delivery board in Bazillion BO, with tickets in backlog, to do and in progress",
+      },
+    ],
   },
   {
+    id: "voice",
     name: "Voice assistant for farmers",
     kind: "Consulting for an NGO in Somalia",
     period: "Nov 2026 - present",
     text: "Farmers report a crop disease by phone. The pipeline understands the Somali voice message, drafts advice from what agricultural officers answered before, waits for an officer to approve it and calls the farmer back. Tested against real reports and 414 past answers.",
     stack: ["Python", "Gemini", "Speech to text", "Text to speech", "IVR"],
+    slides: [],
   },
 ];
 

@@ -859,37 +859,160 @@ button {
   color: var(--text-2);
 }
 
-/* Work */
+/* Work: every project is a card of its own. A feature puts its pictures beside what it
+   is, with what was built beneath; a smaller project is one row. */
+.projects {
+  display: grid;
+  gap: clamp(10px, 1.4vw, 16px);
+}
+
 .feature {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+  gap: 0 clamp(14px, 2.2vw, 28px);
   padding: 10px;
 }
 
-.shot {
-  display: block;
+/* A project's pictures: its cover and a few screens, in a frame with their names beneath. */
+.gallery {
+  display: grid;
+  gap: 8px;
+}
+
+.gallery-frame {
+  position: relative;
   overflow: hidden;
+  aspect-ratio: 16 / 10;
   border-radius: var(--r-inset);
   background: var(--well);
   box-shadow: 0 0 0 1px var(--edge-soft);
 }
 
-.shot img {
+.deck,
+.deck-viewport {
+  height: 100%;
+}
+
+.deck-viewport {
+  overflow: hidden;
+}
+
+.deck-track {
+  display: flex;
+  height: 100%;
+  touch-action: pan-y pinch-zoom;
+}
+
+.deck-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 100%;
+}
+
+.deck-slide img {
   width: 100%;
-  aspect-ratio: 16 / 10;
+  height: 100%;
   object-fit: cover;
   object-position: top;
-  transition: transform 0.6s var(--ease);
+  user-select: none;
+}
+
+.deck-slide {
+  cursor: zoom-in;
+}
+
+/* Under the pictures: their names, and the key that opens them large. */
+.gallery-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.deck-only {
+  padding-left: 8px;
+}
+
+.deck-zoom {
+  flex: none;
+  border: 0;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease);
+}
+
+.deck-zoom:active {
+  transform: scale(0.94);
+  background: var(--key-pressed);
+}
+
+/* The names of a project's pictures. The one on show stands on a key that slides. */
+.tabs {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  padding: 3px;
+  overflow-x: auto;
+  border-radius: 10px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  position: relative;
+  flex: none;
+  padding: 6px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--text-2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s var(--ease);
+}
+
+.tab[data-on="true"] {
+  color: var(--text-1);
+}
+
+.tab:active > span:last-child {
+  transform: scale(0.96);
+}
+
+.tab-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: var(--key);
+  box-shadow: var(--e-key);
+}
+
+.tab > span:last-child {
+  position: relative;
+  display: block;
+  transition: transform 0.16s var(--ease);
 }
 
 .feature-lead {
-  padding: 20px 12px 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px 4px 0 0;
 }
 
 .feature h3 {
   margin-top: 8px;
-  font-size: 1.36rem;
-  letter-spacing: -0.025em;
+  font-size: clamp(1.4rem, 2vw, 1.7rem);
+  letter-spacing: -0.03em;
 }
 
 .feature-kind {
@@ -911,182 +1034,427 @@ button {
   margin-top: 14px;
 }
 
-.feature .points {
-  padding: 18px 12px 20px;
-}
-
+/* The stack closes the column, level with the names under the pictures. */
 .feature .foot {
   margin-top: auto;
 }
 
-/* Selected work on a wide screen is a stage: the preview holds still beside the list,
-   and each project's picture wipes up over the last one as its text reaches the middle
-   of the screen. On a narrow screen every project carries its own preview. */
-.stage {
+.feature .link-set,
+.feature-summary:last-of-type {
+  margin-bottom: 18px;
+}
+
+.feature .points {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px clamp(24px, 3vw, 44px);
+  padding: 22px 12px 16px;
+}
+
+/* A plain label where the list turns to the smaller projects. */
+.projects-rule {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 6px 4px;
+}
+
+.projects-rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--edge);
+}
+
+.entry {
   display: grid;
-  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-  gap: clamp(10px, 1.4vw, 16px);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 clamp(14px, 2vw, 24px);
+  padding: 10px;
+}
+
+.entry[data-pictured="true"] {
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+}
+
+.entry-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.entry-head {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 12px;
   align-items: start;
+  padding: 8px 10px 0;
 }
 
-.stage-list {
-  grid-column: 2;
-  grid-row: 1;
-  display: grid;
-  gap: clamp(10px, 1.4vw, 16px);
+.entry[data-pictured="true"] .entry-head {
+  padding-left: 2px;
+}
+
+.entry-head h3 {
+  font-size: 1.12rem;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.entry-head .kind {
+  margin-top: 2px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.entry-head .meta {
+  padding-top: 3px;
+  white-space: nowrap;
+}
+
+.entry .text {
+  padding: 0 12px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.entry .link {
+  margin: 0 12px;
+  align-self: start;
+}
+
+.entry[data-pictured="true"] .text {
+  padding-left: 4px;
+}
+
+.entry[data-pictured="true"] .link {
+  margin-left: 4px;
+}
+
+.entry .foot {
+  margin-top: auto;
+}
+
+/* The large view. A dimmed page behind, one picture at a time in front. */
+.viewer {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
   margin: 0;
-  padding: 0;
-  list-style: none;
+  padding: clamp(10px, 2vw, 28px);
+  border: 0;
+  background: none;
+  color: inherit;
 }
 
-.stage-list .shot {
-  display: none;
+.viewer[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
 }
 
-.stage-list .feature-lead {
-  padding-top: 16px;
+.viewer::backdrop {
+  background: rgba(6, 9, 18, 0.66);
 }
 
-.stage-list .feature h3 {
-  font-size: clamp(1.4rem, 2vw, 1.7rem);
-  letter-spacing: -0.03em;
+html:has(.viewer[open]) {
+  overflow: hidden;
 }
 
-.stage-list .feature {
-  transition: box-shadow 0.4s var(--ease);
-}
-
-/* The project being read stands a level higher than the others. */
-.stage-list li[data-current="true"] .feature {
-  box-shadow: var(--e-2);
-}
-
-.stage-screen {
-  grid-column: 1;
-  grid-row: 1;
-  position: sticky;
-  top: max(86px, calc(50vh - 232px));
-}
-
-.screen {
+.viewer-panel {
+  min-width: 0;
+  width: min(1120px, 100%);
   padding: 10px;
   box-shadow: var(--e-3);
 }
 
-.screen-frame {
-  position: relative;
-  display: block;
+.viewer-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 2px 2px 10px 10px;
+}
+
+.viewer-name {
   overflow: hidden;
-  aspect-ratio: 16 / 10;
+  margin-right: auto;
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.viewer-close {
+  flex: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.viewer-body {
+  position: relative;
+  overflow: hidden;
   border-radius: var(--r-inset);
   background: var(--well);
   box-shadow: 0 0 0 1px var(--edge-soft);
 }
 
-.screen-frame img {
+.viewer-slide {
+  width: min(100%, calc((100dvh - 150px) * 1.6));
+  height: auto;
+  margin-inline: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+}
+
+/* The map of what was used and learned. The board is a well cut into its card; the
+   centre and the six branches are raised parts on it, joined by lines the page measures.
+   Leaves are flat: a tool is a slip with its logo, a lesson is a line with a lamp. */
+.map-card {
+  padding: 10px;
+}
+
+.map-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding-bottom: 10px;
+}
+
+.map-key {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-right: 6px;
+  font-size: 0.82rem;
+  color: var(--text-3);
+}
+
+.map-key .lesson-mark {
+  margin-left: 10px;
+}
+
+.map {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(22px, 2.6vw, 36px);
+  padding: clamp(20px, 2.6vw, 34px) clamp(14px, 1.8vw, 22px);
+  border-radius: var(--r-inset);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--edge-soft);
+}
+
+.map-lines {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: top;
-  transform-origin: 50% 0%;
+  pointer-events: none;
 }
 
-.screen-foot {
+.map-line {
+  fill: none;
+  stroke: var(--edge-strong);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.map-line-trunk {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.map-side {
+  position: relative;
+  display: grid;
+  gap: clamp(24px, 2.8vw, 36px);
+}
+
+.map-core {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(100px, 9.4vw, 120px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: var(--e-2), 0 0 0 7px color-mix(in srgb, var(--accent) 11%, transparent);
+  text-align: center;
+}
+
+.map-core p {
+  display: grid;
+  gap: 3px;
+  padding: 0 10px;
+}
+
+.map-core strong {
+  font-size: clamp(2rem, 3.3vw, 2.7rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.map-core span {
+  font-size: 0.8rem;
+  line-height: 1.25;
+  color: var(--text-2);
+  text-wrap: balance;
+}
+
+.branch {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(20px, 2.2vw, 28px);
+}
+
+.branch-node {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: 58px;
-  margin-top: 10px;
-  padding: 9px 14px;
-  border-radius: var(--r-inset);
-  background: var(--well);
+  gap: 10px;
+  padding: 6px 14px 6px 6px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: var(--e-1);
 }
 
-.screen-now {
+.branch-node h3 {
+  font-size: 0.96rem;
+  letter-spacing: -0.014em;
+  line-height: 1.2;
+}
+
+.branch-leaves {
   display: grid;
+  gap: 14px;
   min-width: 0;
 }
 
-.screen-now strong {
-  font-size: 0.98rem;
-  font-weight: 600;
-  letter-spacing: -0.012em;
+.twigs,
+.lessons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.screen-now span {
-  overflow: hidden;
-  font-size: 0.86rem;
-  color: var(--text-2);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Where the list is: one bar per project, the one being read in the accent. */
-.ticks {
-  flex: none;
+.twigs {
   display: flex;
+  flex-wrap: wrap;
   gap: 5px;
-  margin-left: auto;
 }
 
-.ticks i {
-  width: 22px;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--edge);
-  transition: background-color 0.3s var(--ease);
+.twig {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 5px 4px 8px;
+  border-radius: 8px;
+  background: var(--card-solid);
+  box-shadow: 0 0 0 1px var(--edge-soft);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--text-1);
+  white-space: nowrap;
+  transition: opacity 0.25s var(--ease);
 }
 
-.ticks i[data-on="true"] {
+.twig .mark {
+  width: 14px;
+  height: 14px;
+}
+
+.twig-count {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 1px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--well);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.lessons {
+  display: grid;
+  gap: 8px;
+}
+
+.lesson {
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 0.87rem;
+  line-height: 1.45;
+  color: var(--text-2);
+  transition: opacity 0.25s var(--ease);
+}
+
+.lesson-mark {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 3px;
+  color: var(--accent);
+}
+
+.twig[data-off="true"],
+.lesson[data-off="true"] {
+  opacity: 0.28;
+}
+
+/* A project that a leaf under the pointer comes from. */
+.tab[data-hot="true"] {
+  color: var(--accent-ink);
+}
+
+.tab[data-hot="true"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  width: 12px;
+  height: 2px;
+  margin-left: -6px;
+  border-radius: 2px;
   background: var(--accent);
 }
 
-.more {
-  padding: 6px;
-}
+/* On a wide screen the left half mirrors the right: leaves run towards the edge. */
+@media (min-width: 1024px) {
+  .branch[data-side="left"] {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 
-.more-row {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 3fr) minmax(0, 6fr) 9.6rem;
-  gap: 8px clamp(14px, 1.8vw, 22px);
-  align-items: start;
-  padding: 20px 12px;
-  box-shadow: 0 -1px 0 var(--edge-soft);
-}
+  .branch[data-side="left"] .branch-node {
+    order: 2;
+  }
 
-.more-row h4 {
-  font-size: 1.05rem;
-  letter-spacing: -0.015em;
-  line-height: 1.25;
-}
+  .branch[data-side="left"] .twigs {
+    justify-content: flex-end;
+  }
 
-.more-row .kind {
-  margin-top: 3px;
-  font-size: 0.88rem;
-  line-height: 1.4;
-  color: var(--text-2);
-}
+  .branch[data-side="left"] .lesson {
+    grid-template-columns: minmax(0, 1fr) 15px;
+    text-align: right;
+  }
 
-.more-row .link {
-  margin-top: 10px;
-}
-
-.more-row .text {
-  font-size: 0.93rem;
-  line-height: 1.6;
-  color: var(--text-2);
-}
-
-.more-row .chips {
-  margin-top: 12px;
-}
-
-.more-row .meta {
-  padding-top: 3px;
-  text-align: right;
-  white-space: nowrap;
+  .branch[data-side="left"] .lesson-mark {
+    order: 2;
+  }
 }
 
 /* Experience: a rail that fills as the page moves down it, with a stop for each job. */
@@ -1532,8 +1900,12 @@ button {
     opacity: 1;
   }
 
-  a.shot:hover img {
-    transform: scale(1.025);
+  .tab:hover {
+    color: var(--text-1);
+  }
+
+  .twig:hover {
+    box-shadow: 0 0 0 1px var(--edge-strong);
   }
 }
 
@@ -1573,46 +1945,63 @@ button {
     box-shadow: -1px 0 0 var(--edge-soft), 0 -1px 0 var(--edge-soft);
   }
 
-  .more-row {
-    grid-template-columns: 32px minmax(0, 1fr) auto;
+  /* No room for a map either: it folds into one column, each branch above its leaves,
+     which hang from a rail under the branch's key. */
+  .map-top {
+    flex-wrap: wrap;
   }
 
-  .more-row .more-body {
-    grid-column: 2 / -1;
-  }
-
-  .more-row .meta {
-    grid-column: 3;
-    grid-row: 1;
-  }
-
-  /* No room for a stage: each project shows its own preview above its text. */
-  .stage {
+  .map {
     grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    padding: 16px 14px 18px;
   }
 
-  .stage-list {
-    grid-column: 1;
-  }
-
-  .stage-screen {
+  .map-core,
+  .map-lines {
     display: none;
   }
 
-  .stage-list .shot {
-    display: block;
+  .map-side {
+    gap: 22px;
   }
 
-  .stage-list .feature-lead {
-    padding-top: 20px;
+  .branch {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 12px;
   }
 
-  .stage-list li[data-current="true"] .feature {
-    box-shadow: var(--e-1);
+  .branch-leaves {
+    margin-left: 21px;
+    padding: 2px 0 2px 20px;
+    box-shadow: inset 2px 0 0 var(--edge);
+  }
+
+  .feature {
+    gap: 0 14px;
   }
 }
 
 @media (max-width: 860px) {
+  /* Pictures above, then what the project is, then what was built. */
+  .feature {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .feature-lead {
+    padding: 18px 12px 0;
+  }
+
+  .feature .foot {
+    margin: 4px -2px 0;
+  }
+
+  .feature .points {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px 12px 14px;
+  }
+
   .nav,
   .header-actions .btn {
     display: none;
@@ -1647,6 +2036,15 @@ button {
 }
 
 @media (max-width: 720px) {
+  /* A smaller project stacks too: pictures, then its text. */
+  .entry[data-pictured="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .entry[data-pictured="true"] .entry-body {
+    padding-top: 8px;
+  }
+
   .rail,
   .stop,
   .job-year {
@@ -1725,15 +2123,34 @@ button {
     flex: 1 1 auto;
   }
 
-  .more-row {
+  .entry-head {
     grid-template-columns: 32px minmax(0, 1fr);
   }
 
-  .more-row .more-body,
-  .more-row .meta {
-    grid-column: 1 / -1;
-    grid-row: auto;
-    text-align: left;
+  .entry[data-pictured="true"] .entry-head {
+    padding-left: 10px;
+  }
+
+  .entry[data-pictured="true"] .text {
+    padding-left: 12px;
+  }
+
+  .entry[data-pictured="true"] .link {
+    margin-left: 12px;
+  }
+
+  .entry-head .meta {
+    grid-column: 2;
+    padding-top: 0;
+  }
+
+  .viewer-head {
+    flex-wrap: wrap;
+  }
+
+  .viewer-head .tabs {
+    order: 3;
+    width: 100%;
   }
 
   .school {
@@ -1781,19 +2198,13 @@ button {
     clip-path: none !important;
   }
 
-  /* What follows the page as it moves holds still: the hero's planes, the project
-     pictures (they swap instead of wiping) and the contact card. */
+  /* What follows the page as it moves holds still: the hero's planes and the contact card. */
   .wall,
   .near,
   .scene-subject > div,
-  .contact-rise,
-  .screen-frame img {
+  .contact-rise {
     transform: none !important;
     clip-path: none !important;
-  }
-
-  .screen-frame img[data-shown="false"] {
-    opacity: 0 !important;
   }
 
   *,

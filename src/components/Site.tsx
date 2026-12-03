@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AnimatePresence,
   MotionConfig,
   animate,
   motion,
-  motionValue,
   useInView,
   useMotionValue,
   useMotionValueEvent,
@@ -12,7 +11,6 @@ import {
   useScroll,
   useSpring,
   useTransform,
-  type MotionValue,
   type Variants,
 } from "motion/react";
 import {
@@ -37,6 +35,7 @@ import {
   Sun,
   Wrench,
   Translate,
+  TreeStructure,
   X,
   type Icon,
 } from "@phosphor-icons/react";
@@ -50,11 +49,15 @@ import {
   moreWork,
   profile,
   skills,
+  type Entry,
   type Feature,
   type Level,
   type SkillGroup,
 } from "../data/cv";
+import { branches } from "../data/map";
 import { marks, type MarkName } from "../data/marks";
+import { Gallery, Viewer, ZoomContext } from "./Deck";
+import { MindMap } from "./MindMap";
 
 /*
   Motion, in one place.
@@ -63,9 +66,10 @@ import { marks, type MarkName } from "../data/marks";
   - Where you are: one well slides between the header links.
   - Things that measure fill to their value: the experience rail, the skill bars,
     the figures that count up to what they say.
+  - A project's pictures sit in a row that is dragged or picked by name, and the map
+    draws its trunks out from the centre.
   - The page answers the scroll in a different way in each part: the portrait travels
-    a little faster than its card, the work preview holds still while each project's
-    picture wipes over the last, a job's year rides down beside its card, and the
+    a little faster than its card, a job's year rides down beside its card, and the
     contact card grows to full size as the page ends on it.
   Every element that starts hidden carries data-m, so the page can show it
   without scripts and hold it still for people who ask for less motion. Whatever
@@ -186,6 +190,8 @@ const NAV = [
   { id: "contact", label: "Contact" },
 ];
 const NAV_IDS = NAV.map((item) => item.id);
+// A section with no link of its own keeps another one lit: the map belongs with the work.
+const PART_OF: Record<string, string> = { across: "work" };
 
 /** Content that arrives the first time it enters the viewport. */
 function Arrive({
@@ -333,11 +339,12 @@ function useActiveSection(ids: string[]) {
           else visible.delete(entry.target.id);
         }
         // The last section in page order that crosses the reading line wins.
-        setActive(ids.filter((id) => visible.has(id)).pop() ?? "");
+        const lit = new Set([...visible].map((id) => PART_OF[id] ?? id));
+        setActive(ids.filter((id) => lit.has(id)).pop() ?? "");
       },
       { rootMargin: "-40% 0px -55% 0px" },
     );
-    const nodes = ids.map((id) => document.getElementById(id)).filter((n) => n !== null);
+    const nodes = [...ids, ...Object.keys(PART_OF)].map((id) => document.getElementById(id)).filter((n) => n !== null);
     nodes.forEach((node) => observer.observe(node));
     return () => observer.disconnect();
   }, [ids]);
@@ -708,44 +715,10 @@ function About() {
   );
 }
 
-function Shot({ feature }: { feature: Feature }) {
-  // The frame is what gets watched: a picture that is fully clipped never counts
-  // as on screen, so it would neither load nor reveal itself.
-  const frame = {
-    className: "shot",
-    initial: "hidden",
-    whileInView: "shown",
-    viewport: { once: true, amount: 0.2 },
-  } as const;
-  const image = (
-    <motion.img
-      data-m=""
-      src={feature.image}
-      alt={feature.imageAlt}
-      width={1600}
-      height={1000}
-      decoding="async"
-      variants={{
-        hidden: { clipPath: "inset(0% 0% 100% 0%)" },
-        shown: { clipPath: "inset(0% 0% 0% 0%)" },
-      }}
-      transition={{ duration: 0.9, ease: EASE, delay: 0.14 }}
-    />
-  );
-  const primary = feature.links[0];
-  return primary ? (
-    <motion.a {...frame} href={primary.href} target="_blank" rel="noreferrer">
-      {image}
-    </motion.a>
-  ) : (
-    <motion.div {...frame}>{image}</motion.div>
-  );
-}
-
 function FeatureCard({ feature }: { feature: Feature }) {
   return (
     <Arrive as="article" className="card feature" amount={0.12}>
-      <Shot feature={feature} />
+      <Gallery name={feature.name} slides={feature.slides} />
       <div className="feature-lead">
         <p className="meta">{feature.period}</p>
         <h3>{feature.name}</h3>
@@ -761,212 +734,101 @@ function FeatureCard({ feature }: { feature: Feature }) {
             ))}
           </div>
         )}
+        <ul className="chips foot">
+          {feature.stack.map((item) => (
+            <li className="chip" key={item}>
+              {item}
+            </li>
+          ))}
+        </ul>
       </div>
       <ul className="points">
         {feature.points.map((point) => (
           <li key={point}>{point}</li>
         ))}
       </ul>
-      <ul className="chips foot">
-        {feature.stack.map((item) => (
-          <li className="chip" key={item}>
-            {item}
-          </li>
-        ))}
-      </ul>
     </Arrive>
-  );
-}
-
-/** One project in the list. It reports how far its top has travelled through the middle
-    of the screen; the preview on the stage wipes by exactly that much. */
-function StagePanel({
-  feature,
-  first,
-  current,
-  progress,
-  onChange,
-}: {
-  feature: Feature;
-  first: boolean;
-  current: boolean;
-  progress: MotionValue<number>;
-  onChange: () => void;
-}) {
-  const panel = useRef<HTMLLIElement>(null);
-  const { scrollYProgress } = useScroll({ target: panel, offset: ["start 0.74", "start 0.42"] });
-
-  useMotionValueEvent(scrollYProgress, "change", (value) => {
-    if (first) return;
-    progress.set(value);
-    onChange();
-  });
-
-  return (
-    <li ref={panel} data-current={current}>
-      <FeatureCard feature={feature} />
-    </li>
-  );
-}
-
-/** A project's picture on the stage. It rises over the one before it like a sheet, and
-    settles from slightly large as it does. With less motion the stylesheet drops the
-    wipe and the picture simply swaps, which is what `data-shown` is for. */
-function ScreenImage({
-  feature,
-  first,
-  shown,
-  progress,
-}: {
-  feature: Feature;
-  first: boolean;
-  shown: boolean;
-  progress: MotionValue<number>;
-}) {
-  const eased = useSpring(progress, { stiffness: 260, damping: 34, restDelta: 0.001 });
-  const clipPath = useTransform(eased, (value) => `inset(${((1 - value) * 100).toFixed(2)}% 0% 0% 0%)`);
-  const scale = useTransform(eased, [0, 1], [1.07, 1]);
-
-  return (
-    <motion.img
-      src={feature.image}
-      alt=""
-      width={1600}
-      height={1000}
-      decoding="async"
-      data-shown={shown}
-      style={first ? undefined : { clipPath, scale }}
-    />
-  );
-}
-
-function Stage() {
-  // One value per project: 0 while its text is below the middle of the screen, 1 once it
-  // has risen through it. The first project is on the stage from the start.
-  const progress = useMemo(() => features.map((_, index) => motionValue(index === 0 ? 1 : 0)), []);
-  const [active, setActive] = useState(0);
-  const sync = useCallback(() => {
-    let last = 0;
-    progress.forEach((value, index) => {
-      if (value.get() >= 0.5) last = index;
-    });
-    setActive(last);
-  }, [progress]);
-
-  const current = features[active];
-  const primary = current.links[0];
-
-  return (
-    <div className="stage">
-      <ol className="stage-list">
-        {features.map((feature, index) => (
-          <StagePanel
-            key={feature.id}
-            feature={feature}
-            first={index === 0}
-            current={index === active}
-            progress={progress[index]}
-            onChange={sync}
-          />
-        ))}
-      </ol>
-
-      <Arrive className="stage-screen" amount={0.1}>
-        <div className="card screen">
-          <a
-            className="screen-frame"
-            href={primary.href}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`${current.name}: open ${primary.label}`}
-          >
-            {features.map((feature, index) => (
-              <ScreenImage
-                key={feature.id}
-                feature={feature}
-                first={index === 0}
-                shown={index <= active}
-                progress={progress[index]}
-              />
-            ))}
-          </a>
-          <div className="screen-foot" aria-hidden="true">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.p
-                key={current.id}
-                className="screen-now"
-                initial={{ opacity: 0, transform: "translateY(6px)" }}
-                animate={{ opacity: 1, transform: "translateY(0px)" }}
-                exit={{ opacity: 0, transform: "translateY(-6px)", transition: { duration: 0.1, ease: EASE } }}
-                transition={{ duration: 0.2, ease: EASE }}
-              >
-                <strong>{current.name}</strong>
-                <span>{current.kind}</span>
-              </motion.p>
-            </AnimatePresence>
-            <span className="ticks">
-              {features.map((feature, index) => (
-                <i key={feature.id} data-on={index === active} />
-              ))}
-            </span>
-          </div>
-        </div>
-      </Arrive>
-    </div>
   );
 }
 
 // What each smaller project is, as the mark on its key.
 const ROW_ICON: Record<string, Icon> = {
-  Wasl: Buildings,
-  Clarto: Receipt,
-  "Bazillion BO": Kanban,
-  "Voice assistant for farmers": Microphone,
+  wasl: Buildings,
+  clarto: Receipt,
+  bo: Kanban,
+  voice: Microphone,
 };
 
+/** A smaller project: the same parts as a feature, in a shorter card. One with no
+    pictures to show is its text alone. */
+function EntryCard({ entry }: { entry: Entry }) {
+  const pictured = entry.slides.length > 0;
+  return (
+    <Arrive as="article" className="card entry" amount={0.2} data-pictured={pictured}>
+      {pictured && <Gallery name={entry.name} slides={entry.slides} />}
+      <div className="entry-body">
+        <header className="entry-head">
+          <Key icon={ROW_ICON[entry.id] ?? FolderSimple} />
+          <div>
+            <h3>{entry.name}</h3>
+            <p className="kind">{entry.kind}</p>
+          </div>
+          <p className="meta">{entry.period}</p>
+        </header>
+        <p className="text">{entry.text}</p>
+        {entry.link && (
+          <a className="link" href={entry.link.href} target="_blank" rel="noreferrer">
+            {entry.link.label}
+            <ArrowUpRight size={15} weight="bold" aria-hidden="true" />
+          </a>
+        )}
+        <ul className="chips foot">
+          {entry.stack.map((item) => (
+            <li className="chip" key={item}>
+              {item}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Arrive>
+  );
+}
+
+/** Every project is a card of its own: its pictures, what it is, what was built. */
 function Work() {
   return (
     <Tray id="work">
       <Head title="Selected work" icon={Browsers}>
         <span className="meta">{features.length + moreWork.length} projects</span>
       </Head>
-      <div className="stack">
-        <Stage />
-
-        <Arrive className="card more" amount={0.08}>
-          <header className="card-head">
-            <h3>More projects</h3>
-          </header>
-          <ul>
-            {moreWork.map((entry) => (
-              <li className="more-row" key={entry.name}>
-                <Key icon={ROW_ICON[entry.name] ?? FolderSimple} />
-                <div>
-                  <h4>{entry.name}</h4>
-                  <p className="kind">{entry.kind}</p>
-                  {entry.link && (
-                    <a className="link" href={entry.link.href} target="_blank" rel="noreferrer">
-                      {entry.link.label}
-                      <ArrowUpRight size={15} weight="bold" aria-hidden="true" />
-                    </a>
-                  )}
-                </div>
-                <div className="more-body">
-                  <p className="text">{entry.text}</p>
-                  <ul className="chips">
-                    {entry.stack.map((item) => (
-                      <li className="chip" key={item}>
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <p className="meta">{entry.period}</p>
-              </li>
-            ))}
-          </ul>
-        </Arrive>
+      <div className="projects">
+        {features.map((feature) => (
+          <FeatureCard key={feature.id} feature={feature} />
+        ))}
+        <p className="projects-rule">
+          <span className="meta">More projects</span>
+        </p>
+        {moreWork.map((entry) => (
+          <EntryCard key={entry.id} entry={entry} />
+        ))}
       </div>
+    </Tray>
+  );
+}
+
+function Across() {
+  const used = branches.reduce((sum, branch) => sum + branch.used.length, 0);
+  const learned = branches.reduce((sum, branch) => sum + branch.learned.length, 0);
+  return (
+    <Tray id="across">
+      <Head title="Across the projects" icon={TreeStructure}>
+        <span className="meta">
+          {used} tools, {learned} lessons
+        </span>
+      </Head>
+      <Arrive className="card map-card" amount={0.08}>
+        <MindMap />
+      </Arrive>
     </Tray>
   );
 }
@@ -1251,19 +1113,26 @@ function Footer() {
 }
 
 export default function Site() {
+  // The pictures a visitor has opened large, if any.
+  const [view, setView] = useState<Parameters<typeof Viewer>[0]["view"]>(null);
+
   return (
     <MotionConfig reducedMotion="user">
+      <ZoomContext.Provider value={setView}>
       <Header />
       <main id="main">
         <Hero />
         <About />
         <Work />
+        <Across />
         <Experience />
         <Skills />
         <Study />
         <Contact />
       </main>
       <Footer />
+      </ZoomContext.Provider>
+      <Viewer view={view} onClose={() => setView(null)} />
     </MotionConfig>
   );
 }

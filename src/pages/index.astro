@@ -62,18 +62,20 @@ const person = {
           filter: none !important;
           clip-path: none !important;
         }
-        /* The pinned screen needs scripts to change picture, so each project shows its own. */
-        .stage {
-          grid-template-columns: minmax(0, 1fr);
+        /* Nothing drives the carousels, so their pictures scroll sideways, and nothing can
+           open them large or read the map for one project. These are written one step
+           more specific than the stylesheet, which loads later. */
+        html .deck-viewport {
+          overflow-x: auto;
+          scroll-snap-type: x mandatory;
         }
-        .stage-list {
-          grid-column: 1;
+        html .deck-slide {
+          scroll-snap-align: start;
+          cursor: auto;
         }
-        .stage-screen {
+        html .gallery-bar,
+        html .map-top .tabs {
           display: none;
-        }
-        .stage-list .shot {
-          display: block;
         }
       </style>
     </noscript>
