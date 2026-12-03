@@ -1,0 +1,95 @@
+---
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+import "../styles/global.css";
+import Site from "../components/Site.tsx";
+import { profile, languages } from "../data/cv";
+
+const title = `${profile.name}, ${profile.role}`;
+const description = `${profile.headline} ${profile.intro}`;
+const url = Astro.site ? Astro.site.href : "/";
+const image = new URL("/og.png", Astro.site ?? "http://localhost").href;
+
+const person = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: profile.name,
+  jobTitle: profile.role,
+  url,
+  email: `mailto:${profile.email}`,
+  address: { "@type": "PostalAddress", addressLocality: "Tunis", addressCountry: "TN" },
+  sameAs: [profile.linkedin, profile.github],
+  knowsLanguage: languages.map((l) => l.name),
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={image} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#e9ecf2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#10131a" media="(prefers-color-scheme: dark)" />
+    <script is:inline>
+      (function () {
+        var saved = null;
+        try {
+          saved = localStorage.getItem("theme");
+        } catch (e) {}
+        var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
+    <script type="application/ld+json" set:html={JSON.stringify(person)} />
+    <noscript>
+      <style>
+        /* Without scripts nothing animates in, so nothing may stay hidden. */
+        [data-m],
+        [style*="opacity"],
+        [style*="clip-path"] {
+          opacity: 1 !important;
+          transform: none !important;
+          filter: none !important;
+          clip-path: none !important;
+        }
+        /* The pinned screen needs scripts to change picture, so each project shows its own. */
+        .stage {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .stage-list {
+          grid-column: 1;
+        }
+        .stage-screen {
+          display: none;
+        }
+        .stage-list .shot {
+          display: block;
+        }
+      </style>
+    </noscript>
+    <style is:global>
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the content</a>
+    <Site client:load />
+  </body>
+</html>

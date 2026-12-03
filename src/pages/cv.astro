@@ -1,0 +1,559 @@
+---
+// The printable CV. `pnpm pdf` prints this page to public/Mootaz-Ben-Farhat-CV.pdf.
+// One column and plain markup, so applicant tracking systems read it in order.
+import "@fontsource-variable/newsreader/opsz.css";
+import "@fontsource-variable/geist";
+import { earlier, education, features, jobs, languages, moreWork, profile, skills } from "../data/cv";
+import type { Link } from "../data/cv";
+
+type Product = { name: string; kind: string; lines: string[]; links: Link[] };
+
+// A project with a preview on the site: `keep` is how many of its lines go on paper.
+const feature = (id: string, keep?: number): Product => {
+  const item = features.find((f) => f.id === id)!;
+  return { name: item.name, kind: item.kind, lines: item.points.slice(0, keep), links: item.links };
+};
+const entry = (name: string): Product => {
+  const item = moreWork.find((e) => e.name === name)!;
+  return { name: item.name, kind: item.kind, lines: [item.text], links: item.link ? [item.link] : [] };
+};
+
+// Which products sit under which job.
+const products: Record<string, Product[]> = {
+  "VISTASY and The Bazillion Group": [
+    feature("kalone"),
+    feature("sentinaly", 3),
+    feature("vistasy", 2),
+    entry("Clarto"),
+    entry("Bazillion BO"),
+  ],
+  Independent: [feature("oseana"), entry("Wasl"), entry("Voice assistant for farmers")],
+};
+
+const summary =
+  "Software engineer with a cloud computing degree and two years in production. I build AI products end to end: React and Next.js interfaces, Python and Node.js APIs, LLM features, and the AWS or Azure infrastructure they run on. Based in Tunis and open to roles in the EU.";
+
+const contactLines = [
+  [
+    { label: profile.location },
+    { label: profile.email, href: `mailto:${profile.email}` },
+    { label: profile.phone, href: `tel:${profile.phoneHref}` },
+  ],
+  [
+    { label: profile.linkedinLabel, href: profile.linkedin },
+    { label: profile.githubLabel, href: profile.github },
+    { label: profile.siteLabel, href: profile.site },
+  ],
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{profile.name}, CV</title>
+    <meta name="description" content={`CV of ${profile.name}, ${profile.role}.`} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div class="bar">
+      <a href="/">Back to the site</a>
+      <a class="save" href={profile.cvFile} download>Download PDF</a>
+    </div>
+
+    <main class="sheet">
+      <header class="top">
+        <div>
+          <h1>{profile.name}</h1>
+          <p class="role">{profile.role}</p>
+          {
+            contactLines.map((line) => (
+              <ul class="contacts">
+                {line.map((item) => <li>{item.href ? <a href={item.href}>{item.label}</a> : item.label}</li>)}
+              </ul>
+            ))
+          }
+        </div>
+        <img src="/images/portrait.jpg" alt="" width="600" height="600" />
+      </header>
+
+      <section>
+        <h2>Profile</h2>
+        <p class="summary">{summary}</p>
+      </section>
+
+      <section>
+        <h2>Experience</h2>
+        {
+          jobs.map((job) => (
+            <article class="job">
+              <div class="row">
+                <h3>
+                  {job.company}
+                  <span class="title">{job.role}</span>
+                </h3>
+                <p class="when">
+                  {job.period}
+                  <span>{job.place}</span>
+                </p>
+              </div>
+              <p class="context">{job.context}</p>
+              {products[job.company] ? (
+                products[job.company].map((product) => (
+                  <div class="product">
+                    <div class="phead">
+                      <h4>
+                        {product.name}
+                        <span>{product.kind}</span>
+                      </h4>
+                      {product.links.length > 0 && (
+                        <p class="urls">
+                          {product.links.map((link) => <a href={link.href}>{link.label}</a>)}
+                        </p>
+                      )}
+                    </div>
+                    <ul>
+                      {product.lines.map((line) => <li>{line}</li>)}
+                    </ul>
+                  </div>
+                ))
+              ) : (
+                <ul>
+                  {job.points.map((point) => <li>{point}</li>)}
+                </ul>
+              )}
+              <p class="stack">
+                <b>Stack</b>
+                {job.stack.join(", ")}
+              </p>
+            </article>
+          ))
+        }
+        <article class="job">
+          <div class="row">
+            <h3>Earlier internships</h3>
+            <p class="when">{earlier.period}</p>
+          </div>
+          <p class="context">{earlier.text.replace("Internships at ", "")}</p>
+        </article>
+      </section>
+
+      <section class="keep">
+        <h2>Skills</h2>
+        <dl class="skills">
+          {
+            skills.map((group) => (
+              <div>
+                <dt>{group.title}</dt>
+                <dd>{group.items.map((item) => item.name).join(", ")}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+
+      <div class="split keep">
+        <section>
+          <h2>Education</h2>
+          {
+            education.map((item) => (
+              <div class="school">
+                <div class="row">
+                  <h3>{item.school}</h3>
+                  <p class="when">{item.period}</p>
+                </div>
+                <p>{item.degree}</p>
+                {item.note && <p class="note">{item.note}</p>}
+              </div>
+            ))
+          }
+        </section>
+        <section>
+          <h2>Languages</h2>
+          <ul class="langs">
+            {
+              languages.map((item) => (
+                <li>
+                  <b>{item.name}</b>
+                  {item.level}
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  @page {
+    size: A4;
+    margin: 12mm 15mm 11mm;
+  }
+
+  :root {
+    --ink: #12151b;
+    --soft: #474e5c;
+    --faint: #6f7786;
+    --rule: #d5dae3;
+    --accent: #1c4fb5;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body {
+    margin: 0;
+    background: #e6e9ee;
+    color: var(--ink);
+    font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+    font-size: 9pt;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  ul,
+  dl,
+  dd {
+    margin: 0;
+  }
+
+  ul {
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 210mm;
+    margin: 0 auto;
+    padding: 18px 4px 14px;
+    font-size: 14px;
+    color: var(--soft);
+  }
+
+  .bar .save {
+    padding: 9px 18px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #f7f9fe;
+    font-weight: 600;
+  }
+
+  .sheet {
+    width: 210mm;
+    max-width: 100%;
+    margin: 0 auto 40px;
+    padding: 13mm 15mm;
+    background: #fff;
+    box-shadow: 0 10px 40px rgba(18, 28, 51, 0.14);
+  }
+
+  .top {
+    display: flex;
+    justify-content: space-between;
+    gap: 10mm;
+    padding-bottom: 5mm;
+    border-bottom: 1.4pt solid var(--accent);
+  }
+
+  h1 {
+    font-family: "Newsreader Variable", Georgia, serif;
+    font-size: 27pt;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.02;
+  }
+
+  .role {
+    margin-top: 1.6mm;
+    font-size: 11.5pt;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  .contacts {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 0.9mm;
+    color: var(--soft);
+    font-size: 8.8pt;
+  }
+
+  .role + .contacts {
+    margin-top: 3.2mm;
+  }
+
+  .contacts li:not(:last-child)::after {
+    content: "|";
+    margin: 0 2.2mm;
+    color: var(--rule);
+  }
+
+  .top img {
+    flex: none;
+    width: 26mm;
+    height: 26mm;
+    border-radius: 3mm;
+    object-fit: cover;
+    object-position: 50% 15%;
+  }
+
+  section {
+    margin-top: 4.6mm;
+  }
+
+  h2 {
+    margin-bottom: 2mm;
+    font-family: "Newsreader Variable", Georgia, serif;
+    font-size: 13pt;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--accent);
+  }
+
+  .summary {
+    color: var(--soft);
+    font-size: 9.5pt;
+  }
+
+  .job {
+    padding-top: 2.6mm;
+    margin-top: 2.6mm;
+    border-top: 0.5pt solid var(--rule);
+  }
+
+  h2 + .job {
+    margin-top: 0;
+  }
+
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6mm;
+    break-after: avoid;
+  }
+
+  h3 {
+    font-size: 10.4pt;
+    font-weight: 650;
+  }
+
+  h3 .title {
+    margin-left: 2mm;
+    font-weight: 400;
+    color: var(--soft);
+  }
+
+  .when {
+    flex: none;
+    font-size: 8.5pt;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .when span::before {
+    content: "|";
+    margin: 0 1.6mm;
+    color: var(--rule);
+  }
+
+  .context {
+    margin-top: 0.8mm;
+    color: var(--soft);
+  }
+
+  .product {
+    margin-top: 1.8mm;
+    break-inside: avoid;
+  }
+
+  h4 {
+    font-size: 9.3pt;
+    font-weight: 650;
+  }
+
+  h4 span {
+    margin-left: 1.8mm;
+    font-weight: 400;
+    color: var(--faint);
+  }
+
+  .phead {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 5mm;
+  }
+
+  .urls {
+    flex: none;
+    font-size: 8.5pt;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .urls a + a::before {
+    content: "|";
+    margin: 0 1.6mm;
+    color: var(--rule);
+  }
+
+  .job ul {
+    margin-top: 0.8mm;
+  }
+
+  .job li {
+    position: relative;
+    padding-left: 3.4mm;
+    color: var(--soft);
+  }
+
+  .job li + li {
+    margin-top: 0.35mm;
+  }
+
+  .job li::before {
+    content: "";
+    position: absolute;
+    left: 0.2mm;
+    top: 0.5em;
+    width: 1.15mm;
+    height: 1.15mm;
+    border-radius: 0.2mm;
+    background: var(--accent);
+  }
+
+  .stack {
+    margin-top: 1.4mm;
+    font-size: 8.5pt;
+    color: var(--faint);
+  }
+
+  .stack b,
+  .langs b {
+    margin-right: 2mm;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .skills {
+    display: grid;
+    gap: 1mm;
+  }
+
+  .skills div {
+    display: grid;
+    grid-template-columns: 30mm 1fr;
+    gap: 3mm;
+  }
+
+  .skills dt {
+    font-weight: 600;
+  }
+
+  .skills dd {
+    color: var(--soft);
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: 1.7fr 1fr;
+    gap: 10mm;
+  }
+
+  .school + .school {
+    margin-top: 2mm;
+  }
+
+  .school p {
+    color: var(--soft);
+  }
+
+  .school .note {
+    color: var(--faint);
+    font-size: 8.6pt;
+  }
+
+  .langs li + li {
+    margin-top: 0.8mm;
+  }
+
+  .langs li {
+    color: var(--soft);
+  }
+
+  .keep,
+  .job {
+    break-inside: avoid;
+  }
+
+  .job:has(.product) {
+    break-inside: auto;
+  }
+
+  /* A heading never ends a page on its own. */
+  .row,
+  .context,
+  .phead,
+  h2,
+  h4 {
+    break-after: avoid;
+  }
+
+  @media print {
+    body {
+      background: #fff;
+    }
+
+    .bar {
+      display: none;
+    }
+
+    .sheet {
+      width: auto;
+      margin: 0;
+      padding: 0;
+      box-shadow: none;
+    }
+  }
+
+  @media screen and (max-width: 820px) {
+    .sheet {
+      padding: 22px 18px;
+    }
+
+    .top img {
+      width: 64px;
+      height: 64px;
+    }
+
+    .row,
+    .phead,
+    .split {
+      display: block;
+    }
+  }
+</style>
